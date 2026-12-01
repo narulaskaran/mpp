@@ -1,6 +1,6 @@
 import crypto from 'crypto'
 import { waitUntil } from '@vercel/functions'
-import { Credential } from 'mppx'
+import { Credential, Store } from 'mppx'
 import { Mppx as MppxClient, tempo as tempoClient } from 'mppx/client'
 import { Mppx, tempo } from 'mppx/server'
 import { createClient, http, parseUnits } from 'viem'
@@ -19,6 +19,7 @@ const mppx = Mppx.create({
     tempo.charge({
       currency: process.env.TEMPO_CURRENCY as `0x${string}`,
       recipient: (process.env.TEMPO_RECIPIENT ?? '0x0000000000000000000000000000000000000000') as `0x${string}`,
+      store: Store.memory(),
       testnet: process.env.TEMPO_TESTNET !== 'false',
       ...(process.env.FEE_PAYER_KEY && {
         feePayer: privateKeyToAccount(process.env.FEE_PAYER_KEY as `0x${string}`),
@@ -41,8 +42,9 @@ async function sweepToPersonalWallet(account: ReturnType<typeof privateKeyToAcco
     const rpcUrl = process.env.TEMPO_RPC_URL ?? 'https://rpc.tempo.xyz'
     const client = createClient({ chain: tempoChain, transport: http(rpcUrl), account })
 
-    const balance = await Actions.token.getBalance(client, {
+    const { amount: balance } = await Actions.token.getBalance(client, {
       account: account.address,
+      decimals: 6,
       token: currency,
     })
 

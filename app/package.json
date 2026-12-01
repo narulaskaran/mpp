@@ -6,8 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "postinstall": "node -e \"const fs=require('fs');const f='node_modules/mppx/dist/stripe/internal/constants.js';fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/'2026-02-25.preview'/,\\\"'2026-03-04.preview'\\\"))\""
+    "lint": "eslint"
   },
   "dependencies": {
     "@stripe/stripe-js": "^9.3.1",
@@ -15,13 +14,13 @@
     "@vercel/functions": "^3.4.4",
     "clsx": "^2.1.1",
     "lucide-react": "^1.11.0",
-    "mppx": "^0.6.5",
-    "next": "16.2.4",
+    "mppx": "^0.22.3",
+    "next": "16.2.6",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "stripe": "^22.1.0",
     "tailwind-merge": "^3.5.0",
-    "viem": "^2.48.4"
+    "viem": "^2.58.8"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
