@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { Credential } from 'mppx'
+import { Credential, Store } from 'mppx'
 import { Mppx, stripe, tempo } from 'mppx/server'
 import Stripe from 'stripe'
 import { privateKeyToAccount } from 'viem/accounts'
@@ -22,6 +22,7 @@ const stripeClient = process.env.STRIPE_SECRET_KEY
   : null
 
 const sptEnabled = !!(stripeClient && process.env.STRIPE_PROFILE_ID)
+const tempoStore = Store.memory()
 
 const MPP_SECRET_KEY = process.env.MPP_SECRET_KEY ?? (() => { throw new Error('MPP_SECRET_KEY is required') })()
 
@@ -79,6 +80,7 @@ export async function GET(request: Request): Promise<Response> {
       tempo.charge({
         currency: process.env.TEMPO_CURRENCY as `0x${string}`,
         recipient: recipientAddress,
+        store: tempoStore,
         testnet: process.env.TEMPO_TESTNET !== 'false',
         ...(process.env.FEE_PAYER_KEY && {
           feePayer: privateKeyToAccount(process.env.FEE_PAYER_KEY as `0x${string}`),
