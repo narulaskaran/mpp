@@ -1,32 +1,30 @@
 import crypto from 'crypto'
 import { Credential, Store } from 'mppx'
-import { Mppx, stripe, tempo } from 'mppx/server'
+import { Mppx, stripe } from 'mppx/server'
 import Stripe from 'stripe'
-import { privateKeyToAccount } from 'viem/accounts'
 import { FALLBACK_JOKE, PAYMENT_AMOUNT, STRIPE_PAYMENT_AMOUNT } from '@/lib/constants'
 import { withX402Header } from '@/lib/x402'
 
-if (!process.env.STRIPE_SECRET_KEY) {
+const stripeKey = process.env.STRIPE_SECRET_KEY
+const networkId = process.env.STRIPE_PROFILE_ID
+const livemode = /^(sk|rk)_live_/.test(stripeKey ?? '')
+
+if (!stripeKey) {
   console.warn('[mpp] STRIPE_SECRET_KEY not set — Stripe payments disabled')
 }
-if (!process.env.STRIPE_PROFILE_ID) {
+if (!networkId) {
   console.warn('[mpp] STRIPE_PROFILE_ID not set — SPT payments disabled')
 }
-if (!process.env.TEMPO_CURRENCY) {
-  console.warn('[mpp] TEMPO_CURRENCY not set — set to pathUSD contract address for your network')
-}
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const stripeClient = process.env.STRIPE_SECRET_KEY
-  ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-03-04.preview' as never })
+const stripeClient = stripeKey
+  ? new Stripe(stripeKey, { apiVersion: '2026-07-29.preview' as never })
   : null
 
-const sptEnabled = !!(stripeClient && process.env.STRIPE_PROFILE_ID)
 const tempoStore = Store.memory()
 
 const MPP_SECRET_KEY = process.env.MPP_SECRET_KEY ?? (() => { throw new Error('MPP_SECRET_KEY is required') })()
 
-async function createPayToAddress(request: Request): Promise<`0x${string}`> {
+async function createPayToAddress(request: Request, client: Stripe): Promise<`0x${string}`> {
   const authHeader = request.headers.get('authorization')
   if (authHeader) {
     try {
@@ -47,10 +45,8 @@ async function createPayToAddress(request: Request): Promise<`0x${string}`> {
     }
   }
 
-  if (!stripeClient) throw new Error('STRIPE_SECRET_KEY not configured')
-
   const amountInCents = Math.round(parseFloat(PAYMENT_AMOUNT) * 100)
-  const pi = await stripeClient.paymentIntents.create({
+  const pi = await client.paymentIntents.create({
     amount: amountInCents,
     currency: 'usd',
     payment_method_types: ['crypto'],
@@ -73,36 +69,27 @@ async function createPayToAddress(request: Request): Promise<`0x${string}`> {
 }
 
 export async function GET(request: Request): Promise<Response> {
-  const recipientAddress = await createPayToAddress(request)
+  if (!stripeClient) throw new Error('STRIPE_SECRET_KEY not configured')
+  const recipient = await createPayToAddress(request, stripeClient)
+  const methods = stripe.create({
+    client: stripeClient,
+    networkId: networkId ?? '',
+    livemode,
+    hostedFeePayer: true,
+    depositAddresses: { tempo: recipient },
+    store: tempoStore,
+  }).defaultMethods({ exclude: networkId ? [] : ['spt'] })
 
   const mppx = Mppx.create({
-    methods: [
-      tempo.charge({
-        currency: process.env.TEMPO_CURRENCY as `0x${string}`,
-        recipient: recipientAddress,
-        store: tempoStore,
-        testnet: process.env.TEMPO_TESTNET !== 'false',
-        ...(process.env.FEE_PAYER_KEY && {
-          feePayer: privateKeyToAccount(process.env.FEE_PAYER_KEY as `0x${string}`),
-        }),
-      }),
-      ...(sptEnabled
-        ? [
-            stripe.charge({
-              client: stripeClient!,
-              networkId: process.env.STRIPE_PROFILE_ID!,
-              paymentMethodTypes: ['card', 'link'],
-            }),
-          ]
-        : []),
-    ],
+    // The Tempo deposit funds the existing PaymentIntent; don't record a second one.
+    methods: methods.map(method => method.name === 'tempo' ? { ...method, onPaymentSuccess: () => {} } : method),
     secretKey: MPP_SECRET_KEY,
   })
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const composeArgs: any[] = [
-    ['tempo/charge', { amount: PAYMENT_AMOUNT }],
-    ...(sptEnabled ? [['stripe/charge', { amount: STRIPE_PAYMENT_AMOUNT, currency: 'usd', decimals: 2 }]] : []),
+    ['tempo/charge', { amount: PAYMENT_AMOUNT, ...(livemode && { supportedModes: ['pull'] }) }],
+    ...(networkId ? [['stripe/charge', { amount: STRIPE_PAYMENT_AMOUNT }]] : []),
   ]
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const result = await (mppx.compose as any)(...composeArgs)(request) as Awaited<ReturnType<ReturnType<typeof mppx.compose>>>
