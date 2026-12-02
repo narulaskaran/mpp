@@ -2,7 +2,7 @@ import crypto from 'crypto'
 import { Credential, Store } from 'mppx'
 import { Mppx, stripe } from 'mppx/server'
 import Stripe from 'stripe'
-import { FALLBACK_JOKE, PAYMENT_AMOUNT, STRIPE_PAYMENT_AMOUNT } from '@/lib/constants'
+import { FALLBACK_JOKE, PAYMENT_AMOUNT } from '@/lib/constants'
 import { withX402Header } from '@/lib/x402'
 
 const stripeKey = process.env.STRIPE_SECRET_KEY
@@ -89,7 +89,7 @@ export async function GET(request: Request): Promise<Response> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const composeArgs: any[] = [
     ['tempo/charge', { amount: PAYMENT_AMOUNT, ...(livemode && { supportedModes: ['pull'] }) }],
-    ...(networkId ? [['stripe/charge', { amount: STRIPE_PAYMENT_AMOUNT }]] : []),
+    ...(networkId ? [['stripe/charge', { amount: PAYMENT_AMOUNT }]] : []),
   ]
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const result = await (mppx.compose as any)(...composeArgs)(request) as Awaited<ReturnType<ReturnType<typeof mppx.compose>>>
@@ -107,8 +107,7 @@ export async function GET(request: Request): Promise<Response> {
     console.error('[stripe] failed to deserialize credential:', err)
   }
 
-  const amount = method === 'stripe' ? STRIPE_PAYMENT_AMOUNT : PAYMENT_AMOUNT
-  const payload = { amount, method, ts: now, joke: FALLBACK_JOKE }
+  const payload = { amount: PAYMENT_AMOUNT, method, ts: now, joke: FALLBACK_JOKE }
   const signingKey = process.env.MPP_SECRET_KEY
   const sig = signingKey
     ? crypto.createHmac('sha256', signingKey).update(JSON.stringify(payload)).digest('base64url')

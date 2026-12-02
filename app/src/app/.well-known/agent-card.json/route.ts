@@ -1,7 +1,7 @@
 const card = {
   name: 'MPP Demo',
   url: 'https://mpp-demo-eta.vercel.app',
-  description: 'Machine-payable joke API. Accepts crypto (USDC.e on Tempo) and fiat (Stripe card/link) payments via the Machine Payments Protocol.',
+  description: 'Machine-payable joke API. Accepts USDC.e on Tempo via the Machine Payments Protocol.',
   provider: { name: 'Karan Narula' },
   protocols: ['mpp'],
   endpoints: [
@@ -14,7 +14,7 @@ const card = {
     {
       path: '/paid/stripe',
       method: 'GET',
-      description: 'Joke via Stripe payment (crypto or card/link)',
+      description: 'Joke via a Stripe-backed payment on Tempo',
       payment_required: true,
     },
   ],

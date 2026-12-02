@@ -1,11 +1,11 @@
-import { PAYMENT_AMOUNT, STRIPE_PAYMENT_AMOUNT } from '@/lib/constants'
+import { PAYMENT_AMOUNT } from '@/lib/constants'
 
 const spec = {
   openapi: '3.1.0',
   info: {
     title: 'MPP Demo API',
     version: '1.0.0',
-    description: 'Machine-payable joke API. Pay with crypto (Tempo) or fiat (Stripe) to receive an AI-generated joke.',
+    description: 'Machine-payable joke API. Pay with USDC.e on Tempo to receive a joke.',
   },
   servers: [{ url: 'https://mpp-demo-eta.vercel.app' }],
   paths: {
@@ -36,7 +36,7 @@ const spec = {
     '/paid/stripe': {
       get: {
         operationId: 'getJokeStripe',
-        summary: 'Get a joke via Stripe payment (crypto deposit or card/link)',
+        summary: 'Get a joke via a Stripe-backed payment on Tempo',
         'x-payment-info': {
           required: true,
           protocol: 'MPP',
@@ -45,12 +45,6 @@ const spec = {
               network: 'tempo',
               asset: 'USDC.e',
               amount: PAYMENT_AMOUNT,
-            },
-            {
-              network: 'stripe',
-              asset: 'USD',
-              amount: STRIPE_PAYMENT_AMOUNT,
-              methods: ['card', 'link'],
             },
           ],
         },
