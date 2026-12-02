@@ -1,3 +1,5 @@
+import { PAYMENT_AMOUNT } from '@/lib/constants'
+
 const content = `# MPP Demo — Machine-Payable Joke API
 
 > A demonstration of the Machine Payments Protocol (MPP).
@@ -6,7 +8,7 @@ const content = `# MPP Demo — Machine-Payable Joke API
 ## Endpoints
 
 - GET /paid/onchain — On-chain payment via Tempo network (USDC.e). Returns an AI-generated joke.
-- GET /paid/stripe — Stripe-backed payment (crypto deposit on Tempo, or card/link via SPT). Returns a joke.
+- GET /paid/stripe — Stripe-backed payment on Tempo. Returns a joke.
 
 ## How to pay
 
@@ -18,9 +20,8 @@ const content = `# MPP Demo — Machine-Payable Joke API
 
 ## Payment details
 
-- Amount: $0.99 USD equivalent
+- Amount: $${PAYMENT_AMOUNT} USD equivalent per joke
 - On-chain: USDC.e on Tempo network
-- Fiat: Card or Link via Stripe (when available)
 
 ## Discovery
 

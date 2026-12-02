@@ -2,18 +2,19 @@
 
 import { useState } from 'react'
 import { Check, Copy as CopyIcon, Info } from 'lucide-react'
+import { PAYMENT_AMOUNT } from '@/lib/constants'
 
-type Props = { baseUrl: string }
+type Props = { baseUrl: string; streamingTestnet: boolean }
 
-export default function PaywallClient({ baseUrl }: Props) {
+export default function PaywallClient({ baseUrl, streamingTestnet }: Props) {
   const onchainUrl = `${baseUrl}/paid/onchain`
   const stripeUrl = `${baseUrl}/paid/stripe`
 
   const onchain_mppx = `npx mppx ${onchainUrl}`
   const onchain_tempo = `tempo request ${onchainUrl}`
-  const stripe_link = `link-cli mpp pay ${stripeUrl}`
   const stripe_mppx = `npx mppx ${stripeUrl}`
   const stripe_tempo = `tempo request ${stripeUrl}`
+  const stream_mppx = `npx mppx --confirm${streamingTestnet ? ' --network testnet' : ''} ${baseUrl}/paid/stream`
 
   const [copied, setCopied] = useState<string | null>(null)
 
@@ -50,7 +51,7 @@ export default function PaywallClient({ baseUrl }: Props) {
           {/* Hero */}
           <div className="space-y-4">
             <h1 className="text-4xl font-semibold text-zinc-900 tracking-tight leading-tight font-sans">
-              There&apos;s a joke<br />behind this <span style={{ color: '#00A63A' }}>$0.99</span> paywall.
+              There&apos;s a joke<br />behind this <span style={{ color: '#00A63A' }}>${PAYMENT_AMOUNT}</span> paywall.
             </h1>
             <p className="text-lg text-zinc-500">
               Works for humans and AI agents alike.{' '}
@@ -105,37 +106,55 @@ export default function PaywallClient({ baseUrl }: Props) {
                 <div className="relative group ml-1">
                   <Info size={13} className="text-zinc-400 cursor-default" />
                   <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-zinc-800 text-white text-xs rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
-                    USDC.e or USD · You&apos;ll get access to the joke that everyone is raving about
+                    USDC.e · You&apos;ll get access to the joke that everyone is raving about
                     <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-zinc-800" />
                   </div>
                 </div>
               </div>
               <div className="w-full rounded-2xl px-4 py-3 space-y-1" style={{ backgroundColor: '#00A63A' }}>
                 {[
-                  { cmd: stripe_link, key: 'stripe_link', tooltip: 'Requires a spend request first — run: link-cli spend-request create' },
                   { cmd: stripe_mppx, key: 'stripe_mppx' },
                   { cmd: stripe_tempo, key: 'stripe_tempo' },
-                ].map(({ cmd, key, tooltip }) => (
-                  <div key={key} className="relative group/cmd">
-                    <button
-                      className="w-full text-left rounded-xl px-3 py-2 flex items-center justify-between gap-4 cursor-pointer transition-colors hover:bg-black/10 active:bg-black/20"
-                      onClick={() => copy(cmd, key)}
-                    >
-                      <code className="text-sm font-mono truncate text-white/90">
-                        <span className="text-white/50">$ </span>{cmd}
-                      </code>
-                      {copied === key
-                        ? <Check size={13} className="text-white/60 shrink-0" />
-                        : <CopyIcon size={13} className="text-white/60 shrink-0" />}
-                    </button>
-                    {tooltip && (
-                      <div className="absolute bottom-full left-0 mb-2 px-3 py-2 bg-zinc-800 text-white text-xs rounded-lg whitespace-nowrap opacity-0 group-hover/cmd:opacity-100 transition-opacity pointer-events-none z-10">
-                        {tooltip}
-                        <div className="absolute top-full left-4 border-4 border-transparent border-t-zinc-800" />
-                      </div>
-                    )}
-                  </div>
+                ].map(({ cmd, key }) => (
+                  <button
+                    key={key}
+                    className="w-full text-left rounded-xl px-3 py-2 flex items-center justify-between gap-4 cursor-pointer transition-colors hover:bg-black/10 active:bg-black/20"
+                    onClick={() => copy(cmd, key)}
+                  >
+                    <code className="text-sm font-mono truncate text-white/90">
+                      <span className="text-white/50">$ </span>{cmd}
+                    </code>
+                    {copied === key
+                      ? <Check size={13} className="text-white/60 shrink-0" />
+                      : <CopyIcon size={13} className="text-white/60 shrink-0" />}
+                  </button>
                 ))}
+              </div>
+            </div>
+
+            {/* Streaming option */}
+            <div className="bg-zinc-50 rounded-3xl p-5 space-y-2">
+              <div className="flex items-center gap-2 px-1">
+                <span className="text-sm text-zinc-400">Pay per Joke via Stripe</span>
+                <div className="relative group ml-1" tabIndex={0} aria-label={`Stream jokes for $${PAYMENT_AMOUNT} each`}>
+                  <Info size={13} className="text-zinc-400 cursor-default" />
+                  <div role="tooltip" className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-zinc-800 text-white text-xs rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity pointer-events-none z-10">
+                    USDC.e · Stream jokes for ${PAYMENT_AMOUNT} each
+                    <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-zinc-800" />
+                  </div>
+                </div>
+              </div>
+              <div className="w-full bg-zinc-700 rounded-2xl px-4 py-3">
+                <button
+                  className="w-full text-left hover:bg-zinc-600 active:bg-zinc-800 transition-colors rounded-xl px-3 py-2 flex items-center justify-between gap-4 cursor-pointer"
+                  aria-label="Copy streaming payment command"
+                  onClick={() => copy(stream_mppx, 'stream_mppx')}
+                >
+                  <code className="text-sm font-mono text-zinc-300 truncate">
+                    <span className="text-zinc-500">$ </span>{stream_mppx}
+                  </code>
+                  {copied === 'stream_mppx' ? <Check size={13} className="text-zinc-400 shrink-0" /> : <CopyIcon size={13} className="text-zinc-400 shrink-0" />}
+                </button>
               </div>
             </div>
 
