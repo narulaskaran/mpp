@@ -17,7 +17,7 @@ if (!networkId) {
 }
 
 const stripeClient = stripeKey
-  ? new Stripe(stripeKey, { apiVersion: '2026-03-04.preview' as never })
+  ? new Stripe(stripeKey, { apiVersion: '2026-07-29.preview' as never })
   : null
 
 const tempoStore = Store.memory()
