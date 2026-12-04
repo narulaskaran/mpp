@@ -5,7 +5,7 @@ const spec = {
   info: {
     title: 'MPP Demo API',
     version: '1.0.0',
-    description: 'Machine-payable joke API. Pay with USDC.e on Tempo to receive a joke.',
+    description: 'Machine-payable joke API. Pay with USDC.e on Tempo, or use x402 USDC on Base at /paid/stripe when configured.',
   },
   servers: [{ url: 'https://mpp-demo-eta.vercel.app' }],
   paths: {
@@ -36,7 +36,7 @@ const spec = {
     '/paid/stripe': {
       get: {
         operationId: 'getJokeStripe',
-        summary: 'Get a joke via a Stripe-backed payment on Tempo',
+        summary: 'Get a joke via Stripe-backed MPP on Tempo or x402 on Base',
         'x-payment-info': {
           required: true,
           protocol: 'MPP',
@@ -53,7 +53,7 @@ const spec = {
             description: 'Joke delivered after successful payment',
             content: { 'application/json': { schema: { $ref: '#/components/schemas/JokeResponse' } } },
           },
-          '402': { description: 'Payment required — see X-Payment-Required header' },
+          '402': { description: 'Payment required — MPP challenge in X-Payment-Required; x402 challenge in Payment-Required when enabled' },
         },
       },
     },

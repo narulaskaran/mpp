@@ -8,20 +8,20 @@ const content = `# MPP Demo — Machine-Payable Joke API
 ## Endpoints
 
 - GET /paid/onchain — On-chain payment via Tempo network (USDC.e). Returns an AI-generated joke.
-- GET /paid/stripe — Stripe-backed payment on Tempo. Returns a joke.
+- GET /paid/stripe — Stripe-backed MPP payment on Tempo or, when enabled, x402 USDC on Base settled in OUSD to Stripe.
 
 ## How to pay
 
 1. Send a GET request to a paid endpoint with no credentials.
-2. You will receive HTTP 402 with an X-Payment-Required header (base64-encoded JSON).
-3. Decode the header to see accepted payment methods, amounts, and recipient addresses.
-4. Construct a payment credential and resend the request with an Authorization header.
-5. On success you receive HTTP 200 with the joke payload.
+2. Read the HTTP 402 challenge: MPP uses X-Payment-Required; x402 uses Payment-Required when enabled.
+3. Follow the selected protocol: send an MPP credential in Authorization or an x402 credential in Payment-Signature.
+4. On success you receive HTTP 200 with the joke payload.
 
 ## Payment details
 
 - Amount: $${PAYMENT_AMOUNT} USD equivalent per joke
 - On-chain: USDC.e on Tempo network
+- /paid/stripe x402: USDC on Base, settled as OUSD to a Stripe Tempo deposit address
 
 ## Discovery
 

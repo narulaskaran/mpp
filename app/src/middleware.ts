@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
+const exposedHeaders = 'X-Payment-Required, X-Payment-Response, Payment-Required, Payment-Response'
+
 export function middleware(request: NextRequest) {
   if (request.method === 'OPTIONS') {
     return new NextResponse(null, {
@@ -8,8 +10,8 @@ export function middleware(request: NextRequest) {
       headers: {
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Payment, X-Payment-Required',
-        'Access-Control-Expose-Headers': 'X-Payment-Required, X-Payment-Response',
+        'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Payment, X-Payment-Required, Payment-Signature',
+        'Access-Control-Expose-Headers': exposedHeaders,
         'Access-Control-Max-Age': '86400',
       },
     })
@@ -17,7 +19,7 @@ export function middleware(request: NextRequest) {
 
   const response = NextResponse.next()
   response.headers.set('Access-Control-Allow-Origin', '*')
-  response.headers.set('Access-Control-Expose-Headers', 'X-Payment-Required, X-Payment-Response')
+  response.headers.set('Access-Control-Expose-Headers', exposedHeaders)
   return response
 }
 
