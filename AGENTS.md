@@ -16,7 +16,7 @@ This repository is initialized for the Stripe project "mpp".
 
 Next.js app in `app/`. Two paid endpoints:
 - `GET /paid/onchain` — direct on-chain tempo payment; joke fetched via OpenAI at `https://openai.mpp.tempo.xyz` paid with `TEMPO_RECIPIENT_KEY` wallet
-- `GET /paid/stripe` — Stripe-backed: crypto via `createPayToAddress` (Stripe PaymentIntent with `payment_method_types: ['crypto']`) + SPT fiat via `stripe.charge`; joke is hardcoded fallback (server wallet receives no funds on this path)
+- `GET /paid/stripe` — Stripe-backed: Tempo crypto to `TEMPO_DEPOSIT_ADDRESS` + SPT fiat, both via `stripe.create().defaultMethods()`; joke is hardcoded fallback (server wallet receives no funds on this path)
 
 `/paid` redirects to `/`.
 
@@ -28,12 +28,13 @@ Next.js app in `app/`. Two paid endpoints:
 | `TEMPO_RECIPIENT` | static wallet for on-chain route |
 | `TEMPO_RECIPIENT_KEY` | private key; funds OpenAI joke on on-chain route |
 | `STRIPE_SECRET_KEY` | enables both Stripe routes |
-| `STRIPE_PROFILE_ID` | enables SPT fiat on stripe route |
+| `STRIPE_PROFILE_ID` | required by both Stripe routes |
+| `TEMPO_DEPOSIT_ADDRESS` | Stripe Tempo deposit address for both Stripe routes |
 | `MPP_SECRET_KEY` | signs success tokens |
 
 ## Crypto via Stripe
 
-`createPayToAddress` in `/paid/stripe/route.ts` creates a fresh Stripe PaymentIntent per request (`payment_method_types: ['crypto']`, `mode: 'deposit'`, `networks: ['tempo']`). Deposit address cached in-memory (5 min TTL). For production swap the Map for Redis.
+`/paid/stripe` offers Tempo charges to the static `TEMPO_DEPOSIT_ADDRESS`. After a charge settles, mppx records it as a Stripe PaymentIntent in `transaction_verification` mode, keyed by the transaction hash.
 
 ## Gotchas
 
